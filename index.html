@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>業務日報（システム停止時用）</title>
+<meta name="claude:search" content="薬局の業務日報をシステム停止時に代わりに記入・集計するフォーム。紙幣・硬貨の枚数から実現金、売上、Z金額との差額、負担金差異を自動計算し、未収金・回収金・その他の内訳や連絡事項も入力できる。Material Design 3 調のライト/ダーク対応。レジ締め日報、現金日計表チェックシートに相当。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#6750A4;--on-primary:#fff;--primary-container:#E9DDFF;--on-primary-container:#21005D;
+  --page:#F3EDF7;--card:#FFFFFF;--inset:#ECE6F0;--outline:#79747E;--outline-v:#CAC4D0;
+  --text:#1D1B20;--text-v:#49454F;
+  --ok:#1B6B3A;--ok-c:#C6F0D2;--err:#B3261E;--err-c:#F9DEDC;--on-err-c:#410E0B;
+  --sh1:0 1px 2px rgba(0,0,0,.18),0 1px 3px 1px rgba(0,0,0,.09);
+  --sh2:0 1px 2px rgba(0,0,0,.18),0 2px 6px 2px rgba(0,0,0,.09);
+}
+:root[data-theme=dark]{
+  --primary:#D0BCFF;--on-primary:#381E72;--primary-container:#4F378B;--on-primary-container:#EADDFF;
+  --page:#141218;--card:#211F26;--inset:#2B2930;--outline:#938F99;--outline-v:#49454F;
+  --text:#E6E0E9;--text-v:#CAC4D0;
+  --ok:#8FD9A3;--ok-c:#0F3D22;--err:#F2B8B5;--err-c:#601410;--on-err-c:#F9DEDC;
+  --sh1:0 1px 3px rgba(0,0,0,.5);--sh2:0 2px 6px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:400 15px/1.5 "Zen Maru Gothic",system-ui,sans-serif;padding-bottom:40px}
+.num{font-family:Nunito,"Zen Maru Gothic",sans-serif;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:5;background:var(--card);box-shadow:var(--sh2);display:flex;align-items:center;gap:12px;padding:10px 16px}
+header h1{font-size:18px;margin:0;font-weight:700;flex:1}
+header small{display:block;font-weight:400;font-size:12px;color:var(--text-v)}
+.btn{font:500 14px "Zen Maru Gothic",sans-serif;border:0;border-radius:20px;padding:9px 18px;cursor:pointer;background:var(--primary);color:var(--on-primary);box-shadow:var(--sh1)}
+.btn.tonal{background:var(--primary-container);color:var(--on-primary-container);box-shadow:none}
+.btn.outline{background:transparent;color:var(--primary);border:1px solid var(--outline);box-shadow:none}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+main{max-width:1000px;margin:16px auto;padding:0 12px;display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh1);padding:16px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:8px}
+.card h2 b{background:var(--primary-container);color:var(--on-primary-container);border-radius:10px;padding:0 8px;font:700 12px Nunito,sans-serif;line-height:20px}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;min-height:44px}
+.row+.row{border-top:1px solid var(--outline-v)}
+.row label,.row .lbl{flex:1;font-weight:500}
+.row .hint{font-size:12px;color:var(--text-v);font-weight:400;display:block}
+.unit{color:var(--text-v);font-size:13px;width:1.4em}
+input[type=text],input[type=date],textarea{font:500 16px Nunito,"Zen Maru Gothic",sans-serif;color:var(--text);background:var(--inset);border:0;border-bottom:2px solid var(--outline);border-radius:8px 8px 0 0;padding:8px 10px;width:100%}
+input.m{text-align:right;width:130px}
+input.c{text-align:right;width:80px}
+.val{font:800 17px Nunito,sans-serif;text-align:right;min-width:110px}
+.val.sub{font-weight:700;font-size:15px;color:var(--text-v)}
+.total{background:var(--inset);border-radius:12px;padding:6px 12px;margin-top:8px}
+.total .row{border:0}
+.chip{display:inline-block;border-radius:8px;padding:1px 10px;font:700 12px "Zen Maru Gothic",sans-serif}
+.chip.ok{background:var(--ok-c);color:var(--ok)}
+.chip.ng{background:var(--err-c);color:var(--on-err-c)}
+.diff{display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 14px;margin-top:8px;font-weight:700}
+.diff.ok{background:var(--ok-c);color:var(--ok)}
+.diff.ng{background:var(--err-c);color:var(--on-err-c)}
+.diff .val{flex:none;min-width:0;margin-left:auto;font-size:22px;color:inherit}
+.den{display:grid;grid-template-columns:70px 1fr 28px 1fr;align-items:center;gap:8px;padding:3px 0}
+.den .y{font:700 15px Nunito,sans-serif;text-align:right}
+.den .a{text-align:right;font:700 15px Nunito,sans-serif}
+.list .item{display:grid;grid-template-columns:22px 1fr 120px 18px;gap:8px;align-items:center;padding:3px 0}
+.list .item span:first-child{color:var(--text-v);font:700 12px Nunito,sans-serif;text-align:right}
+.list input.m{width:100%}
+.head{display:flex;gap:10px;flex-wrap:wrap}
+.head>div{flex:1;min-width:150px}
+.head label{font-size:12px;color:var(--text-v);display:block;margin-bottom:2px}
+textarea{min-height:110px;resize:vertical;line-height:1.7;border-radius:8px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--text);max-width:520px;width:92%;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog textarea{min-height:240px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--page);padding:10px 20px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+@media print{
+  header .btn,.foot,#toast{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  header{position:static;box-shadow:none}
+  .card{box-shadow:none;border:1px solid #999;break-inside:avoid;padding:8px}
+  main{gap:8px;margin:6px auto}
+  input,textarea{background:#fff!important;border-bottom:1px solid #888!important}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>業務日報<small>業務日報システムが使用不可の時に使えます</small></h1>
+  <button class="btn tonal" id="theme" type="button" aria-label="テーマ切り替え"></button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="head">
+      <div><label for="date">日付</label><input type="date" id="date" data-k="date"></div>
+      <div><label>曜日</label><div class="num" id="wd" style="font-size:18px;font-weight:700;padding:6px 0"></div></div>
+      <div><label for="name">担当者</label><input type="text" id="name" data-k="name" placeholder="氏名"></div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2><b>1</b>実現金内訳</h2>
+      <div id="den"></div>
+      <div class="total"><div class="row"><span class="lbl">実現金 合計</span><span class="val num" id="cash">0</span><span class="unit">円</span></div></div>
+    </section>
+
+    <section class="card">
+      <h2>売上の確認</h2>
+      <div class="row"><span class="lbl">1　実現金</span><span class="val num" id="cash2">0</span><span class="unit">円</span></div>
+      <div class="row"><label for="reserve">2　つり銭準備金</label><input class="m num" type="text" inputmode="numeric" id="reserve" data-k="reserve" data-m><span class="unit">円</span></div>
+      <div class="row"><span class="lbl">3　本日の売上</span><span class="val num" id="sales">0</span><span class="unit">円</span></div>
+      <div class="row"><span class="lbl">4　Z金額<span class="hint">8〜12の合計（13 レジ戻しは含まない）</span></span><span class="val num" id="z">0</span><span class="unit">円</span></div>
+      <div class="row"><label for="qr">5　QR等</label><input class="m num" type="text" inputmode="numeric" id="qr" data-k="qr" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="credit">6　クレジット</label><input class="m num" type="text" inputmode="numeric" id="credit" data-k="credit" data-m><span class="unit">円</span></div>
+      <div class="diff" id="diff1"><span>7　差額</span><span class="chip" id="chip1"></span><span class="val num" id="d1">0</span><span class="unit">円</span></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Z金額の内訳</h2>
+      <div class="row"><label for="z0">8　調剤</label><input class="m num" type="text" inputmode="numeric" id="z0" data-k="z0" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="z1">9　OTC</label><input class="m num" type="text" inputmode="numeric" id="z1" data-k="z1" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="z2">10　他薬局</label><input class="m num" type="text" inputmode="numeric" id="z2" data-k="z2" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="z3">11　その他1</label><input class="m num" type="text" inputmode="numeric" id="z3" data-k="z3" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="z4">12　その他2</label><input class="m num" type="text" inputmode="numeric" id="z4" data-k="z4" data-m><span class="unit">円</span></div>
+      <div class="row"><label for="z5">13　レジ戻し<span class="hint">Z金額には加算されません</span></label><input class="m num" type="text" inputmode="numeric" id="z5" data-k="z5" data-m><span class="unit">円</span></div>
+    </section>
+
+    <section class="card">
+      <h2>負担金の確認</h2>
+      <div class="row"><label for="futan">14　レセコン負担金<span class="hint">現金日計表の 負担金＋自費（選定療養費分）</span></label><input class="m num" type="text" inputmode="numeric" id="futan" data-k="futan" data-m><span class="unit">円</span></div>
+      <div class="row"><span class="lbl">15　未収金</span><span class="val sub num" id="t15">0</span><span class="unit">円</span></div>
+      <div class="row"><span class="lbl">16　回収金</span><span class="val sub num" id="t16">0</span><span class="unit">円</span></div>
+      <div class="row"><span class="lbl">17　その他</span><span class="val sub num" id="t17">0</span><span class="unit">円</span></div>
+      <div class="diff" id="diff2"><span>18　負担金差異</span><span class="chip" id="chip2"></span><span class="val num" id="d2">0</span><span class="unit">円</span></div>
+      <p style="font-size:12px;color:var(--text-v);margin:8px 0 0">負担金差異 ＝ レセコン負担金 − 未収金 ＋ 回収金 − 調剤 ＋ その他</p>
+    </section>
+  </div>
+
+  <section class="card list"><h2><b>15</b>未収金内訳</h2><div id="l15"></div></section>
+  <div class="grid2">
+    <section class="card list"><h2><b>16</b>回収金内訳</h2><div id="l16"></div></section>
+    <section class="card list"><h2><b>17</b>その他内訳</h2><div id="l17"></div></section>
+  </div>
+
+  <section class="card">
+    <h2>その他連絡事項</h2>
+    <textarea id="notes" data-k="notes" aria-label="その他連絡事項"></textarea>
+  </section>
+
+  <div class="foot">
+    <button class="btn" id="copy" type="button">📋 内容をテキストでコピー</button>
+    <button class="btn tonal" id="print" type="button" hidden>🖨 印刷</button>
+    <button class="btn outline" id="clear" type="button">🗑 すべてクリア</button>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0;font-size:16px">テキストを選択してコピーしてください</h2>
+  <textarea id="dlgText" readonly></textarea>
+  <div style="text-align:right;margin-top:12px"><button class="btn" id="dlgClose" type="button">閉じる</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+var DEN=[10000,5000,2000,1000,500,100,50,10,5,1];
+var N15=15,N16=5,N17=5;
+var KEY='gyomu_nippo_v1',THEME='standford_theme';
+var $=function(id){return document.getElementById(id)};
+var fmt=function(n){return (n<0?'-':'')+Math.abs(n).toLocaleString('ja-JP')};
+var num=function(v){var n=parseInt(String(v==null?'':v).replace(/[^0-9-]/g,''),10);return isNaN(n)?0:n};
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fresh(){return {date:today(),name:'',reserve:'50000',qr:'',credit:'',z0:'',z1:'',z2:'',z3:'',z4:'',z5:'',futan:'',notes:'',
+  cnt:DEN.map(function(){return ''}),
+  l15:Array.from({length:N15},function(){return {n:'',a:''}}),
+  l16:Array.from({length:N16},function(){return {n:'',a:''}}),
+  l17:Array.from({length:N17},function(){return {n:'',a:''}})}}
+var S=fresh();
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);S=Object.assign(fresh(),o)}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* theme */
+function applyTheme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀ ライト':'🌙 ダーク'}
+var th='light';try{th=localStorage.getItem(THEME)||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
+applyTheme(th);
+$('theme').onclick=function(){th=th==='dark'?'light':'dark';applyTheme(th);try{localStorage.setItem(THEME,th)}catch(e){}};
+
+/* build */
+function build(){
+  $('den').innerHTML=DEN.map(function(v,i){return '<div class="den"><span class="y">'+v.toLocaleString()+'<small style="font-weight:500"> 円</small></span>'+
+    '<input class="c num" type="text" inputmode="numeric" data-c="'+i+'" aria-label="'+v+'円の枚数"><span class="unit">枚</span><span class="a" id="a'+i+'">0</span></div>'}).join('');
+  [['l15',N15],['l16',N16],['l17',N17]].forEach(function(p){
+    var h='';for(var i=0;i<p[1];i++)h+='<div class="item"><span>'+(i+1)+'</span><input type="text" data-l="'+p[0]+'" data-i="'+i+'" data-f="n" placeholder="氏名等" aria-label="氏名等"><input class="m num" type="text" inputmode="numeric" data-l="'+p[0]+'" data-i="'+i+'" data-f="a" placeholder="金額" aria-label="金額"><span class="unit">円</span></div>';
+    $(p[0]).innerHTML=h});
+}
+function fill(){
+  document.querySelectorAll('[data-k]').forEach(function(el){el.value=S[el.dataset.k]||''});
+  document.querySelectorAll('[data-c]').forEach(function(el){el.value=S.cnt[el.dataset.c]||''});
+  document.querySelectorAll('[data-l]').forEach(function(el){el.value=S[el.dataset.l][el.dataset.i][el.dataset.f]||''});
+}
+function sum(arr){return arr.reduce(function(s,x){return s+num(x.a)},0)}
+function setDiff(id,chip,v){var d=$(id);d.className='diff '+(v===0?'ok':'ng');$(chip).className='chip '+(v===0?'ok':'ng');$(chip).textContent=v===0?'一致':'差あり'}
+var WD=['日','月','火','水','木','金','土'];
+function calc(){
+  var cash=0;DEN.forEach(function(v,i){var a=v*num(S.cnt[i]);cash+=a;$('a'+i).textContent=fmt(a)+' 円'});
+  var sales=cash-num(S.reserve);
+  var z=num(S.z0)+num(S.z1)+num(S.z2)+num(S.z3)+num(S.z4);
+  var d1=sales-z+num(S.qr)+num(S.credit);
+  var t15=sum(S.l15),t16=sum(S.l16),t17=sum(S.l17);
+  var d2=num(S.futan)-t15+t16-num(S.z0)+t17;
+  $('cash').textContent=$('cash2').textContent=fmt(cash);
+  $('sales').textContent=fmt(sales);$('z').textContent=fmt(z);$('d1').textContent=fmt(d1);
+  $('t15').textContent=fmt(t15);$('t16').textContent=fmt(t16);$('t17').textContent=fmt(t17);$('d2').textContent=fmt(d2);
+  setDiff('diff1','chip1',d1);setDiff('diff2','chip2',d2);
+  var m=/^(\d+)-(\d+)-(\d+)$/.exec(S.date||'');
+  $('wd').textContent=m?(+m[1])+'/'+(+m[2])+'/'+(+m[3])+'('+WD[new Date(+m[1],+m[2]-1,+m[3]).getDay()]+')':'';
+  return {cash:cash,sales:sales,z:z,d1:d1,t15:t15,t16:t16,t17:t17,d2:d2};
+}
+document.addEventListener('input',function(e){
+  var el=e.target;
+  if(el.dataset.m!==undefined||el.dataset.c!==undefined||(el.dataset.f==='a')){
+    var v=el.value.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[^0-9-]/g,'');
+    if(v!==el.value)el.value=v;
+  }
+  if(el.dataset.k)S[el.dataset.k]=el.value;
+  else if(el.dataset.c!==undefined)S.cnt[el.dataset.c]=el.value;
+  else if(el.dataset.l)S[el.dataset.l][el.dataset.i][el.dataset.f]=el.value;
+  else return;
+  calc();save();
+});
+
+/* actions */
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on')},1800)}
+function report(){
+  var r=calc(),L=[];
+  var ds=$('wd').textContent;
+  L.push('【業務日報】'+ds+'　担当者: '+(S.name||''));
+  L.push('実現金 '+fmt(r.cash)+'円 / つり銭準備金 '+fmt(num(S.reserve))+'円 / 本日の売上 '+fmt(r.sales)+'円');
+  L.push('Z金額 '+fmt(r.z)+'円（調剤 '+fmt(num(S.z0))+' / OTC '+fmt(num(S.z1))+' / 他薬局 '+fmt(num(S.z2))+' / その他1 '+fmt(num(S.z3))+' / その他2 '+fmt(num(S.z4))+'）　レジ戻し '+fmt(num(S.z5))+'円');
+  L.push('QR等 '+fmt(num(S.qr))+'円 / クレジット '+fmt(num(S.credit))+'円 / 差額 '+fmt(r.d1)+'円');
+  L.push('レセコン負担金 '+fmt(num(S.futan))+'円 / 未収金 '+fmt(r.t15)+'円 / 回収金 '+fmt(r.t16)+'円 / その他 '+fmt(r.t17)+'円 / 負担金差異 '+fmt(r.d2)+'円');
+  [['未収金内訳','l15'],['回収金内訳','l16'],['その他内訳','l17']].forEach(function(p){
+    var rows=S[p[1]].filter(function(x){return x.n||x.a});
+    if(rows.length)L.push(p[0]+': '+rows.map(function(x){return (x.n||'-')+' '+fmt(num(x.a))+'円'}).join('、'));
+  });
+  if(S.notes)L.push('連絡事項: '+S.notes);
+  return L.join('\n');
+}
+$('copy').onclick=function(){
+  var t=report();
+  var fallback=function(){$('dlgText').value=t;$('dlg').showModal();$('dlgText').select()};
+  try{navigator.clipboard.writeText(t).then(function(){toast('コピーしました')},fallback)}catch(e){fallback()}
+};
+$('dlgClose').onclick=function(){$('dlg').close()};
+var armed=false,armT;
+$('clear').onclick=function(){
+  var b=$('clear');
+  if(!armed){armed=true;b.textContent='⚠ もう一度押すと全消去';armT=setTimeout(function(){armed=false;b.textContent='🗑 すべてクリア'},3000);return}
+  clearTimeout(armT);armed=false;b.textContent='🗑 すべてクリア';
+  S=fresh();fill();calc();save();toast('クリアしました');
+};
+if(window.self===window.top){$('print').hidden=false;$('print').onclick=function(){window.print()}}
+
+build();fill();calc();
+})();
+</script>
+</body>
+</html>
