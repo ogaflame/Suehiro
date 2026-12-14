@@ -98,14 +98,33 @@ dialog textarea{min-height:240px;font-size:14px}
 .dlgbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--page);padding:10px 20px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 #toast.on{opacity:1}
+@page{size:A4 portrait;margin:8mm}
+#ps{display:none;width:760px;font:400 13px "Zen Maru Gothic",sans-serif;color:#000;background:#fff}
+#ps .num{font-family:Nunito,"Zen Maru Gothic",sans-serif}
+.ps-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;padding:0 6px}
+.ps-title{font-size:18px;font-weight:500}
+.ps-sub{padding:0 6px;margin-bottom:12px;font-size:14px}
+.ps-cols{display:grid;grid-template-columns:1.75fr 1fr;gap:0 28px;align-items:start}
+.pr{display:grid;grid-template-columns:1fr 128px;gap:2px;margin-bottom:3px}
+.pr.dn{grid-template-columns:90px 1fr}
+.pk,.pv{border:1px solid #333;padding:3px 6px;min-height:26px;display:flex;align-items:center}
+.pk.ind{padding-left:20px}
+.pr.dn .pk{justify-content:flex-end}
+.pv{justify-content:flex-end;font:700 15px Nunito,"Zen Maru Gothic",sans-serif}
+.ps-h3{font-size:14px;margin:12px 0 3px;font-weight:500}
+.pl{display:grid;grid-template-columns:1fr 110px;gap:2px;margin-bottom:2px}
+.pl>div{border:1px solid #333;padding:3px 6px;min-height:26px;display:flex;align-items:center}
+.pl>div:nth-child(2){justify-content:flex-end;font:700 15px Nunito,sans-serif}
+.pl.hd>div{justify-content:center!important;font:400 13px "Zen Maru Gothic",sans-serif!important}
+.ps-box{border:1px solid #333;min-height:70px;padding:6px;white-space:pre-wrap;word-break:break-all}
 @media print{
-  header .btn,.foot,#toast{display:none!important}
-  body{background:#fff;color:#000;font-size:11px}
-  header{position:static;box-shadow:none}
-  .card{box-shadow:none;border:1px solid #999;break-inside:avoid;padding:8px}
-  main{gap:8px;margin:6px auto}
-  input,textarea{background:#fff!important;border-bottom:1px solid #888!important}
+  body>*:not(#ps){display:none!important}
+  #ps{display:block!important}
+  body{background:#fff!important;padding:0!important}
 }
+html.pm body>*:not(#ps){display:none!important}
+html.pm #ps{display:block!important}
+html.pm body{background:#fff!important;padding:0!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -187,6 +206,7 @@ dialog textarea{min-height:240px;font-size:14px}
   <textarea id="dlgText" readonly></textarea>
   <div style="text-align:right;margin-top:12px"><button class="btn" id="dlgClose" type="button">閉じる</button></div>
 </dialog>
+<div id="ps" aria-hidden="true"></div>
 <dialog id="shareDlg">
   <h2 style="margin-top:0;font-size:16px">入力内容を共有</h2>
   <p style="margin:0 0 6px;font-size:13px;color:var(--text-v)">下の文章を LINE・メール等に貼り付けて送ってください。受け取った人は共有コードを読み込むと、同じ入力画面を確認できます。</p>
@@ -211,6 +231,7 @@ dialog textarea{min-height:240px;font-size:14px}
 
 <script>
 (function(){
+var DEN_LABELS=['1万円','5千円','2千円','1千円','500円','100円','50円','10円','5円','1円'];
 var DEN=[10000,5000,2000,1000,500,100,50,10,5,1];
 var N15=15,N16=5,N17=5;
 var KEY='gyomu_nippo_v1',THEME='standford_theme';
@@ -276,6 +297,14 @@ function calc(){
   setDiff('diff1','chip1',d1);setDiff('diff2','chip2',d2);
   var m=/^(\d+)-(\d+)-(\d+)$/.exec(S.date||'');
   $('wd').textContent=m?(+m[1])+'/'+(+m[2])+'/'+(+m[3])+'('+WD[new Date(+m[1],+m[2]-1,+m[3]).getDay()]+')':'';
+  document.querySelectorAll('.list').forEach(function(card){
+    var any=false;
+    card.querySelectorAll('.item').forEach(function(it){
+      var ins=it.querySelectorAll('input'),blank=!ins[0].value.trim()&&!ins[1].value.trim();
+      it.classList.toggle('blank',blank);if(!blank)any=true;
+    });
+    card.classList.toggle('allblank',!any);
+  });
   return {cash:cash,sales:sales,z:z,d1:d1,t15:t15,t16:t16,t17:t17,d2:d2};
 }
 document.addEventListener('input',function(e){
@@ -324,6 +353,45 @@ $('clear').onclick=function(){
 if(window.self===window.top){$('print').hidden=false;$('print').onclick=function(){window.print()}}
 
 build();fill();calc();
+
+/* print sheet: separate layout built at print time */
+var PM=document.documentElement;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function p2(n){return String(n).padStart(2,'0')}
+function jpTitle(){
+  var m=/^(\d+)-(\d+)-(\d+)$/.exec(S.date||'');if(!m)return '売上報告';
+  var y=+m[1],mo=+m[2],d=+m[3],w=WD[new Date(y,mo-1,d).getDay()];
+  var era=(y>2019||(y===2019&&mo>=5))?'令和'+p2(y-2018)+'年':y+'年';
+  return era+p2(mo)+'月'+p2(d)+'日 ('+w+')分　売上報告';
+}
+function buildPrint(){
+  var r=calc(),n=function(v){return fmt(num(v))};
+  var now=new Date(),upd=now.getFullYear()+'/'+p2(now.getMonth()+1)+'/'+p2(now.getDate())+' '+p2(now.getHours())+':'+p2(now.getMinutes());
+  var rows=[['①実現金（数えたレジ現金）',r.cash],['②つり銭金額（朝準備したつり銭）',num(S.reserve)],['③本日の売上（①−②）',r.sales],['④Zレシート金額',r.z],
+    ['⑤QRコード・DB・オンライン',num(S.qr),1],['⑥クレジット・電子マネー',num(S.credit),1],['⑦差額（③−④+⑤+⑥）',r.d1],
+    ['⑧レジ（調剤）',num(S.z0)],['⑨レジ（OTC）',num(S.z1)],['⑩レジ（他薬局）',num(S.z2)],['⑪レジ（その他１）',num(S.z3)],['⑫レジ（その他２）',num(S.z4)],['⑬レジ戻し',num(S.z5)],
+    ['⑭レセコン負担金（日計表の金額）',num(S.futan)],['⑮未収金',r.t15],['⑯回収金',r.t16],['⑰その他',r.t17],['⑱負担金差異（⑭−⑮+⑯−⑧+⑰）',r.d2]];
+  var main=rows.map(function(x){return '<div class="pr"><div class="pk'+(x[2]?' ind':'')+'">'+x[0]+'</div><div class="pv num">'+fmt(x[1])+'</div></div>'}).join('');
+  var dn=DEN_LABELS.map(function(l,i){return '<div class="pr dn"><div class="pk">'+l+'</div><div class="pv num">'+fmt(num(S.cnt[i]))+'</div></div>'}).join('');
+  var lists=[['⑮未収金内訳','l15'],['⑯回収金内訳','l16'],['⑰その他内訳','l17']].map(function(p){
+    var rs=S[p[1]].filter(function(x){return x.n||x.a});
+    if(!rs.length)return '';
+    return '<div class="ps-h3">'+p[0]+'</div><div class="pl hd"><div>氏名等</div><div>金額</div></div>'+
+      rs.map(function(x){return '<div class="pl"><div>'+esc(x.n)+'</div><div class="num">'+fmt(num(x.a))+'</div></div>'}).join('');
+  }).join('');
+  $('ps').innerHTML='<div class="ps-head"><div class="ps-title">'+esc(jpTitle())+'</div><div>更新日時：<span class="num">'+upd+'</span></div></div>'+
+    '<div class="ps-sub">担当者： '+esc(S.name)+'</div>'+
+    '<div class="ps-cols"><div>'+main+lists+'<div class="ps-h3">その他連絡事項</div><div class="ps-box">'+esc(S.notes)+'</div></div><div>'+dn+'</div></div>';
+}
+function pmOn(){
+  buildPrint();PM.classList.add('pm');
+  var ps=$('ps');ps.style.zoom='';
+  var s=Math.min(1,733/760,1062/ps.scrollHeight)*0.97;
+  ps.style.zoom=String(s);
+}
+function pmOff(){PM.classList.remove('pm');$('ps').style.zoom=''}
+window.addEventListener('beforeprint',pmOn);
+window.addEventListener('afterprint',pmOff);
 
 /* sharing */
 function b64u(u8){var s='';for(var i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
