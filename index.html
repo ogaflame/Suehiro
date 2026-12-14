@@ -177,6 +177,7 @@ html.pm body{background:#fff!important;padding:0!important}
     <div class="row"><span class="lbl">16　回収金</span><span class="val sub num" id="t16">0</span><span class="unit">円</span><span class="note"></span></div>
     <div class="row"><span class="lbl">17　その他</span><span class="val sub num" id="t17">0</span><span class="unit">円</span><span class="note"></span></div>
     <div class="row"><div class="diff" id="diff2" style="margin:0;flex:0 0 auto;min-width:330px"><span>18　負担金差異</span><span class="chip" id="chip2"></span><span class="val num" id="d2">0</span><span class="unit">円</span></div><span class="note">負担金差異 ＝ 14 − 15 ＋ 16 − 8（調剤）＋ 17</span></div>
+    <div class="row"><span class="lbl">19　振込入金</span><span class="val sub num" id="t19">0</span><span class="unit">円</span><span class="note">内訳を入れると自動で合計されます（負担金差異には含みません）</span></div>
   </section>
 
   <div class="grid2">
@@ -184,6 +185,7 @@ html.pm body{background:#fff!important;padding:0!important}
     <div style="display:grid;gap:14px;align-content:start">
       <section class="card list"><h2><b>16</b>回収金内訳</h2><div class="lh"><span></span><span>氏名等</span><span>金額</span><span></span></div><div id="l16"></div></section>
       <section class="card list"><h2><b>17</b>その他内訳</h2><div class="lh"><span></span><span>氏名等</span><span>金額</span><span></span></div><div id="l17"></div></section>
+      <section class="card list"><h2><b>19</b>振込入金内訳</h2><div class="lh"><span></span><span>氏名等</span><span>金額</span><span></span></div><div id="l19"></div></section>
     </div>
   </div>
 
@@ -233,7 +235,7 @@ html.pm body{background:#fff!important;padding:0!important}
 (function(){
 var DEN_LABELS=['1万円','5千円','2千円','1千円','500円','100円','50円','10円','5円','1円'];
 var DEN=[10000,5000,2000,1000,500,100,50,10,5,1];
-var N15=15,N16=5,N17=5;
+var N15=15,N16=5,N17=5,N19=5;
 var KEY='gyomu_nippo_v1',THEME='standford_theme';
 var $=function(id){return document.getElementById(id)};
 var fmt=function(n){return (n<0?'-':'')+Math.abs(n).toLocaleString('ja-JP')};
@@ -243,7 +245,8 @@ function fresh(){return {date:today(),name:'',reserve:'50000',qr:'',credit:'',z0
   cnt:DEN.map(function(){return ''}),
   l15:Array.from({length:N15},function(){return {n:'',a:''}}),
   l16:Array.from({length:N16},function(){return {n:'',a:''}}),
-  l17:Array.from({length:N17},function(){return {n:'',a:''}})}}
+  l17:Array.from({length:N17},function(){return {n:'',a:''}}),
+  l19:Array.from({length:N19},function(){return {n:'',a:''}})}}
 var S=fresh();
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);S=Object.assign(fresh(),o)}}catch(e){}
 var view=false;
@@ -272,7 +275,7 @@ $('theme').onclick=function(){th=th==='dark'?'light':'dark';applyTheme(th);try{l
 function build(){
   $('den').innerHTML=DEN.map(function(v,i){return '<div class="den"><span class="y">'+v.toLocaleString()+'<small style="font-weight:500"> 円</small></span>'+
     '<input class="c num" type="text" inputmode="numeric" data-c="'+i+'" aria-label="'+v+'円の枚数"><span class="unit">枚</span><span class="a" id="a'+i+'">0</span></div>'}).join('');
-  [['l15',N15],['l16',N16],['l17',N17]].forEach(function(p){
+  [['l15',N15],['l16',N16],['l17',N17],['l19',N19]].forEach(function(p){
     var h='';for(var i=0;i<p[1];i++)h+='<div class="item"><span>'+(i+1)+'</span><input type="text" data-l="'+p[0]+'" data-i="'+i+'" data-f="n" placeholder="氏名等" aria-label="氏名等"><input class="m num" type="text" inputmode="numeric" data-l="'+p[0]+'" data-i="'+i+'" data-f="a" placeholder="金額" aria-label="金額"><span class="unit">円</span></div>';
     $(p[0]).innerHTML=h});
 }
@@ -289,11 +292,11 @@ function calc(){
   var sales=cash-num(S.reserve);
   var z=num(S.z0)+num(S.z1)+num(S.z2)+num(S.z3)+num(S.z4);
   var d1=sales-z+num(S.qr)+num(S.credit);
-  var t15=sum(S.l15),t16=sum(S.l16),t17=sum(S.l17);
+  var t15=sum(S.l15),t16=sum(S.l16),t17=sum(S.l17),t19=sum(S.l19);
   var d2=num(S.futan)-t15+t16-num(S.z0)+t17;
   $('cash').textContent=$('cash2').textContent=fmt(cash);
   $('sales').textContent=fmt(sales);$('z').textContent=fmt(z);$('d1').textContent=fmt(d1);
-  $('t15').textContent=fmt(t15);$('t16').textContent=fmt(t16);$('t17').textContent=fmt(t17);$('d2').textContent=fmt(d2);
+  $('t15').textContent=fmt(t15);$('t16').textContent=fmt(t16);$('t17').textContent=fmt(t17);$('t19').textContent=fmt(t19);$('d2').textContent=fmt(d2);
   setDiff('diff1','chip1',d1);setDiff('diff2','chip2',d2);
   var m=/^(\d+)-(\d+)-(\d+)$/.exec(S.date||'');
   $('wd').textContent=m?(+m[1])+'/'+(+m[2])+'/'+(+m[3])+'('+WD[new Date(+m[1],+m[2]-1,+m[3]).getDay()]+')':'';
@@ -305,7 +308,7 @@ function calc(){
     });
     card.classList.toggle('allblank',!any);
   });
-  return {cash:cash,sales:sales,z:z,d1:d1,t15:t15,t16:t16,t17:t17,d2:d2};
+  return {cash:cash,sales:sales,z:z,d1:d1,t15:t15,t16:t16,t17:t17,t19:t19,d2:d2};
 }
 document.addEventListener('input',function(e){
   var el=e.target;
@@ -329,8 +332,8 @@ function report(){
   L.push('実現金 '+fmt(r.cash)+'円 / つり銭準備金 '+fmt(num(S.reserve))+'円 / 本日の売上 '+fmt(r.sales)+'円');
   L.push('Z金額 '+fmt(r.z)+'円（調剤 '+fmt(num(S.z0))+' / OTC '+fmt(num(S.z1))+' / 他薬局 '+fmt(num(S.z2))+' / その他1 '+fmt(num(S.z3))+' / その他2 '+fmt(num(S.z4))+'）　レジ戻し '+fmt(num(S.z5))+'円');
   L.push('QR等 '+fmt(num(S.qr))+'円 / クレジット '+fmt(num(S.credit))+'円 / 差額 '+fmt(r.d1)+'円');
-  L.push('レセコン負担金 '+fmt(num(S.futan))+'円 / 未収金 '+fmt(r.t15)+'円 / 回収金 '+fmt(r.t16)+'円 / その他 '+fmt(r.t17)+'円 / 負担金差異 '+fmt(r.d2)+'円');
-  [['未収金内訳','l15'],['回収金内訳','l16'],['その他内訳','l17']].forEach(function(p){
+  L.push('レセコン負担金 '+fmt(num(S.futan))+'円 / 未収金 '+fmt(r.t15)+'円 / 回収金 '+fmt(r.t16)+'円 / その他 '+fmt(r.t17)+'円 / 負担金差異 '+fmt(r.d2)+'円 / 振込入金 '+fmt(r.t19)+'円');
+  [['未収金内訳','l15'],['回収金内訳','l16'],['その他内訳','l17'],['振込入金内訳','l19']].forEach(function(p){
     var rows=S[p[1]].filter(function(x){return x.n||x.a});
     if(rows.length)L.push(p[0]+': '+rows.map(function(x){return (x.n||'-')+' '+fmt(num(x.a))+'円'}).join('、'));
   });
@@ -370,10 +373,10 @@ function buildPrint(){
   var rows=[['①実現金（数えたレジ現金）',r.cash],['②つり銭金額（朝準備したつり銭）',num(S.reserve)],['③本日の売上（①−②）',r.sales],['④Zレシート金額',r.z],
     ['⑤QRコード・DB・オンライン',num(S.qr),1],['⑥クレジット・電子マネー',num(S.credit),1],['⑦差額（③−④+⑤+⑥）',r.d1],
     ['⑧レジ（調剤）',num(S.z0)],['⑨レジ（OTC）',num(S.z1)],['⑩レジ（他薬局）',num(S.z2)],['⑪レジ（その他１）',num(S.z3)],['⑫レジ（その他２）',num(S.z4)],['⑬レジ戻し',num(S.z5)],
-    ['⑭レセコン負担金（日計表の金額）',num(S.futan)],['⑮未収金',r.t15],['⑯回収金',r.t16],['⑰その他',r.t17],['⑱負担金差異（⑭−⑮+⑯−⑧+⑰）',r.d2]];
+    ['⑭レセコン負担金（日計表の金額）',num(S.futan)],['⑮未収金',r.t15],['⑯回収金',r.t16],['⑰その他',r.t17],['⑱負担金差異（⑭−⑮+⑯−⑧+⑰）',r.d2],['⑲振込入金',r.t19]];
   var main=rows.map(function(x){return '<div class="pr"><div class="pk'+(x[2]?' ind':'')+'">'+x[0]+'</div><div class="pv num">'+fmt(x[1])+'</div></div>'}).join('');
   var dn=DEN_LABELS.map(function(l,i){return '<div class="pr dn"><div class="pk">'+l+'</div><div class="pv num">'+fmt(num(S.cnt[i]))+'</div></div>'}).join('');
-  var lists=[['⑮未収金内訳','l15'],['⑯回収金内訳','l16'],['⑰その他内訳','l17']].map(function(p){
+  var lists=[['⑮未収金内訳','l15'],['⑯回収金内訳','l16'],['⑰その他内訳','l17'],['⑲振込入金','l19']].map(function(p){
     var rs=S[p[1]].filter(function(x){return x.n||x.a});
     return '<div class="ps-h3">'+p[0]+'</div><div class="pl hd"><div>氏名等</div><div>金額</div></div>'+
       rs.map(function(x){return '<div class="pl"><div>'+esc(x.n)+'</div><div class="num">'+fmt(num(x.a))+'</div></div>'}).join('');
@@ -415,7 +418,7 @@ async function decode(text){
 }
 function snapshot(mask){
   var s=JSON.parse(JSON.stringify(S));
-  if(mask)['l15','l16','l17'].forEach(function(k){s[k].forEach(function(x){if(x.n)x.n='●●'})});
+  if(mask)['l15','l16','l17','l19'].forEach(function(k){s[k].forEach(function(x){if(x.n)x.n='●●'})});
   return {t:new Date().toISOString(),s:s};
 }
 function stamp(iso){var d=new Date(iso);return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
