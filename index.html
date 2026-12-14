@@ -375,7 +375,6 @@ function buildPrint(){
   var dn=DEN_LABELS.map(function(l,i){return '<div class="pr dn"><div class="pk">'+l+'</div><div class="pv num">'+fmt(num(S.cnt[i]))+'</div></div>'}).join('');
   var lists=[['⑮未収金内訳','l15'],['⑯回収金内訳','l16'],['⑰その他内訳','l17']].map(function(p){
     var rs=S[p[1]].filter(function(x){return x.n||x.a});
-    if(!rs.length)return '';
     return '<div class="ps-h3">'+p[0]+'</div><div class="pl hd"><div>氏名等</div><div>金額</div></div>'+
       rs.map(function(x){return '<div class="pl"><div>'+esc(x.n)+'</div><div class="num">'+fmt(num(x.a))+'</div></div>'}).join('');
   }).join('');
